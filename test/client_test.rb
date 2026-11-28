@@ -114,8 +114,23 @@ class ClientTest < Minitest::Test
     stub_request(:get, "#{BASE}/v1/verify/file/job-1?timeout=60").to_return(json_response({ task_id: "job-1", status: "completed" }))
     assert_equal "running", client.get_file_job_status("job-1").status
     assert_equal "completed", client.get_file_job_status("job-1", timeout: 60).status
-    assert_raises(BillionVerify::ValidationError) { client.get_file_job_status("job-1", timeout: 301) }
+    stub_request(:get, "#{BASE}/v1/verify/file/job-1?timeout=90")
+      .to_return(json_response({ task_id: "job-1", status: "completed", file_name: "emails.csv" }))
+    assert_equal "emails.csv", client.get_file_job_status("job-1", timeout: 90).file_name
+    assert_raises(BillionVerify::ValidationError) { client.get_file_job_status("job-1", timeout: 91) }
     assert_raises(BillionVerify::ValidationError) { client.get_file_job_status("job-1", timeout: -1) }
+  end
+
+  def test_list_file_jobs
+    stub_request(:get, "#{BASE}/v1/verify/file?limit=5&status=completed&cursor=c1")
+      .to_return(json_response({ items: [{ task_id: "job-1", file_name: "emails.csv" }], has_more: true, next_cursor: "c2" }))
+    page = client.list_file_jobs(limit: 5, status: "completed", cursor: "c1")
+    assert page.has_more
+    assert_equal "c2", page.next_cursor
+    assert_equal "emails.csv", page.items.first.file_name
+
+    stub_request(:get, "#{BASE}/v1/verify/file").to_return(json_response({ items: [], has_more: false }))
+    assert_empty client.list_file_jobs.items
   end
 
   def test_path_ids_are_escaped

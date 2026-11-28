@@ -93,16 +93,23 @@ module BillionVerify
       data(call(:post, "/v1/verify/file", multipart: build_upload(file, filename, "file", fields)))
     end
 
-    # Status of a file job. +timeout+ (0-300 seconds) turns on long polling.
+    # Status of a file job. +timeout+ (0-90 seconds) turns on long polling: the server returns as soon
+    # as the job is completed, completed_with_warning, failed, cancelled or paused.
     def get_file_job_status(job_id, timeout: nil)
       query = {}
       unless timeout.nil?
-        raise ValidationError, "timeout must be between 0 and 300 seconds" unless (0..300).cover?(timeout)
+        raise ValidationError, "timeout must be between 0 and 90 seconds" unless (0..90).cover?(timeout)
 
         query[:timeout] = timeout
       end
       request_timeout = timeout.to_i.positive? ? timeout + 10 : nil
       data(call(:get, "/v1/verify/file/#{path_id(job_id)}", query: query, timeout: request_timeout))
+    end
+
+    # One page of file jobs, newest first: an object with +items+, +has_more+ and +next_cursor+.
+    # Pass +next_cursor+ as +cursor+ while +has_more+ is true.
+    def list_file_jobs(limit: nil, status: nil, cursor: nil)
+      data(call(:get, "/v1/verify/file", query: compact(limit: limit, status: status, cursor: cursor)))
     end
 
     # Polls until the job leaves the running states (completed, completed_with_warning,
@@ -142,7 +149,8 @@ module BillionVerify
 
     # ----- Webhooks -----------------------------------------------------
 
-    # Creates a webhook. +events+ are "file.completed" and "file.failed"; the URL must be https.
+    # Creates a webhook. +events+ are any of "file.completed", "file.failed", "domain_search.completed"
+    # and "domain_search.batch_completed"; the URL must be https.
     # The returned object carries the signing +secret+ once, so store it.
     def create_webhook(url, events)
       data(post_json("/v1/webhooks", { url: url, events: events }))

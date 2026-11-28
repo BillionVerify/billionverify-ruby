@@ -74,8 +74,13 @@ status = client.wait_for_file_job(job.task_id, poll_interval: 5, max_wait: 600)
 status.status           # => "completed"
 status.deliverability_buckets.strict_deliverable
 
-# Or check by hand; timeout (0-300 seconds) makes the call wait for the job (long polling).
-client.get_file_job_status(job.task_id, timeout: 60)
+# Or check by hand; timeout (0-90 seconds) makes the call wait (long polling) and it returns
+# as soon as the job ends or pauses.
+client.get_file_job_status(job.task_id, timeout: 60).file_name # => "emails.csv"
+
+# Jobs, newest first (one page; pass next_cursor as cursor while has_more)
+page = client.list_file_jobs(limit: 20, status: "completed")
+page.items.each { |j| puts "#{j.task_id} #{j.file_name} #{j.status}" }
 
 # The result CSV, optionally only some statuses (filters are combined with OR).
 csv = client.download_file_results(job.task_id, valid: true, catchall: true)
@@ -96,12 +101,17 @@ client.get_credits.credits_balance # => 9500
 ## Webhooks
 
 ```ruby
-webhook = client.create_webhook("https://your-app.com/hooks/billionverify", ["file.completed", "file.failed"])
+webhook = client.create_webhook(
+  "https://your-app.com/hooks/billionverify",
+  ["file.completed", "file.failed", "domain_search.completed", "domain_search.batch_completed"]
+)
 webhook.secret   # returned only now, store it
 
 client.list_webhooks.map(&:url)
 client.delete_webhook(webhook.id)
 ```
+
+Events: `file.completed`, `file.failed`, `domain_search.completed` (a domain search ended; `data.status` is `completed`, `completed_with_warning` or `failed`) and `domain_search.batch_completed` (a batch ended, same statuses). Every delivery carries an `X-Webhook-Delivery-ID` header; failed deliveries are retried, so handle the same ID arriving more than once.
 
 Verify every delivery before you trust it. The signature is an HMAC-SHA256 of `"<timestamp>.<raw body>"`, sent as `X-Webhook-Signature: sha256=<hex>`, with the time in `X-Webhook-Timestamp`:
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- New `list_file_jobs(limit:, status:, cursor:)` for `GET /v1/verify/file`: one page of file jobs, newest first, with `items`, `has_more` and `next_cursor`.
+- `get_file_job_status` accepts a `timeout` of 0-90 seconds (was 0-300). The server returns as soon as the job is completed, completed_with_warning, failed, cancelled or paused; the status includes `file_name`.
+- `create_webhook` documents the `domain_search.completed` and `domain_search.batch_completed` events.
+
 ## 1.0.1
 
 - `WebhookSignature.valid?` returns false for an empty secret instead of checking against an empty key.
