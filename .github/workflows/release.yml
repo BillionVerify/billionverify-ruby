@@ -1,12 +1,23 @@
 name: Release
 
+# Publishes to rubygems.org with Trusted Publishing: no API key is stored anywhere.
+# rubygems.org must have a trusted publisher for this repository, this workflow file (release.yml)
+# and the "rubygems" environment.
+
 on:
   push:
     tags: ["v*"]
 
+permissions:
+  contents: read
+
 jobs:
   release:
     runs-on: ubuntu-latest
+    environment: rubygems
+    permissions:
+      contents: read
+      id-token: write # lets the RubyGems action exchange the GitHub OIDC token for a short-lived API key
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
@@ -24,8 +35,9 @@ jobs:
           if curl -fsS "https://rubygems.org/api/v2/rubygems/billionverify/versions/${version}.json" > /dev/null; then
             echo "done=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Get a short-lived RubyGems API key
+        if: steps.published.outputs.done != 'true'
+        uses: rubygems/configure-rubygems-credentials@v2.2.0
       - name: Push to RubyGems
         if: steps.published.outputs.done != 'true'
-        env:
-          GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
         run: gem push billionverify-*.gem
