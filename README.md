@@ -4,6 +4,8 @@ Ruby client for the [BillionVerify](https://billionverify.com) email verificatio
 
 API reference: <https://billionverify.com/docs>
 
+Need to check a list without writing code? The free [BillionVerify Email Checker](https://billionverify.com/email-checker) checks lists of up to 1,000 addresses: it tests format, domain mail records, disposable domains and role names. No sign-up or credit card needed.
+
 ## Installation
 
 ```sh
@@ -192,6 +194,11 @@ The tests use WebMock and a local fake server; they never call the real API.
 1. Update `lib/billionverify/version.rb` and `CHANGELOG.md`, run `bundle exec rake test`, commit.
 2. Tag and push: `git tag v1.0.0 && git push origin main v1.0.0`. The `Release` workflow checks that the tag matches the version, runs the tests and pushes the gem to RubyGems with the `RUBYGEMS_API_KEY` repository secret (it does nothing if that version is already on RubyGems, for example after a release by hand).
 3. To release by hand instead: `gem build billionverify.gemspec && gem push billionverify-1.0.0.gem`.
+
+## Related links
+
+- [BillionVerify Email Checker](https://billionverify.com/email-checker): free email checker to check if an email address is valid
+- [BillionVerify API documentation](https://billionverify.com/docs)
 
 ## License
 
